@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0714">
+<title>霓虹街鬥 NEON BRAWL — 街頭格鬥</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230b0714%22/%3E%3Cpath d=%22M8 22 L14 9 h4 l-2 6 h6 l-6 13 h-4 l2-7 z%22 fill=%22%23ff4d8d%22/%3E%3Crect x=%2222%22 y=%228%22 width=%223%22 height=%2210%22 fill=%22%234af0c0%22/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230b0714%22/%3E%3Cpath d=%22M8 22 L14 9 h4 l-2 6 h6 l-6 13 h-4 l2-7 z%22 fill=%22%23ff4d8d%22/%3E%3Crect x=%2222%22 y=%228%22 width=%223%22 height=%2210%22 fill=%22%234af0c0%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div id="app">
+  <div class="frame" id="frame">
+    <canvas id="game" width="640" height="360"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hud">
+      <div class="hud-top">
+        <div class="fighter-tag left">
+          <div class="ft-name" id="name1">阿龍</div>
+          <div class="ft-sub" id="sub1">LUNG</div>
+        </div>
+        <div class="timer-wrap">
+          <div class="round-pips" id="pips1"><i></i><i></i></div>
+          <div class="timer" id="timer">99</div>
+          <div class="round-pips right" id="pips2"><i></i><i></i></div>
+        </div>
+        <div class="fighter-tag right">
+          <div class="ft-name" id="name2">美</div>
+          <div class="ft-sub" id="sub2">MEI</div>
+        </div>
+      </div>
+
+      <div class="bars">
+        <div class="bar-shell left">
+          <div class="bar-trail" id="trail1"></div>
+          <div class="bar-fill" id="hp1"></div>
+          <div class="bar-grid"></div>
+        </div>
+        <div class="bar-shell right">
+          <div class="bar-trail" id="trail2"></div>
+          <div class="bar-fill" id="hp2"></div>
+          <div class="bar-grid"></div>
+        </div>
+      </div>
+
+      <div class="meters">
+        <div class="meter-wrap left">
+          <div class="meter-label" id="mlabel1">POWER</div>
+          <div class="meter"><div class="meter-fill" id="meter1"></div></div>
+          <div class="shield-tag ready" id="shield1">盾 OK</div>
+        </div>
+        <div class="meter-wrap right">
+          <div class="meter-label" id="mlabel2">POWER</div>
+          <div class="meter"><div class="meter-fill" id="meter2"></div></div>
+          <div class="shield-tag ready" id="shield2">盾 OK</div>
+        </div>
+      </div>
+
+      <div class="combo left" id="combo1"></div>
+      <div class="combo right" id="combo2"></div>
+
+      <div class="banner" id="banner"></div>
+      <div class="banner-sub" id="bannerSub"></div>
+
+      <div class="hud-buttons">
+        <button class="icon-btn" id="pauseBtn" aria-label="暫停">II</button>
+        <button class="icon-btn" id="muteBtn" aria-label="音效開關">♪</button>
+      </div>
+      <div class="fps" id="fps">60</div>
+    </div>
+
+    <!-- 標題 -->
+    <section class="screen active" id="screen-title">
+      <div class="scan"></div>
+      <div class="title-inner">
+        <div class="logo-mark">街頭格鬥</div>
+        <h1 class="logo">霓虹<br><span>街鬥</span></h1>
+        <div class="logo-en">NEON&nbsp;BRAWL</div>
+        <p class="tagline">八名拳手 · 六個場地 · 無需帳號，開網頁就打</p>
+        <div class="progress-line" id="progressLine"></div>
+        <button class="btn btn-primary btn-lg" id="startBtn">開始遊戲</button>
+        <div class="title-links">
+          <button class="link-btn" id="howBtn">操作說明</button>
+          <button class="link-btn" id="soundBtn">音效：開</button>
+        </div>
+        <div class="credit">香港街頭 · 16-BIT TRIBUTE</div>
+      </div>
+    </section>
+
+    <!-- 模式 -->
+    <section class="screen" id="screen-mode">
+      <div class="panel-top">
+        <button class="back-btn" data-back="title">← 返回</button>
+        <h2 class="screen-title">選擇模式</h2>
+        <div class="spacer"></div>
+      </div>
+      <div class="mode-grid">
+        <button class="mode-card" data-mode="arcade">
+          <div class="mode-art arcade"><span>1P</span></div>
+          <div class="mode-name">街機模式</div>
+          <div class="mode-desc">連續挑戰七名對手<br>難度逐步提升</div>
+          <div class="mode-tag">單人 · 對 AI</div>
+        </button>
+        <button class="mode-card" data-mode="versus">
+          <div class="mode-art versus"><span>1P</span><em>VS</em><span>2P</span></div>
+          <div class="mode-name">雙人對戰</div>
+          <div class="mode-desc">同一部裝置對打<br>三回合決勝</div>
+          <div class="mode-tag">本機雙人</div>
+        </button>
+        <button class="mode-card" data-mode="online">
+          <div class="mode-art online"><span>PK</span></div>
+          <div class="mode-name">連線對戰</div>
+          <div class="mode-desc">建立房間代碼<br>朋友在另一部裝置加入</div>
+          <div class="mode-tag">跨裝置</div>
+        </button>
+        <button class="mode-card" data-mode="survival">
+          <div class="mode-art survival"><span>∞</span></div>
+          <div class="mode-name">生存挑戰</div>
+          <div class="mode-desc">一波接一波的對手<br>通過 3 / 5 / 10 波解鎖新拳手</div>
+          <div class="mode-tag">計分挑戰 · 解鎖</div>
+        </button>
+      </div>
+      <div class="diff-row">
+        <span class="diff-label">AI 難度</span>
+        <div class="seg" id="diffSeg">
+          <button data-diff="easy">新手</button>
+          <button data-diff="normal" class="on">普通</button>
+          <button data-diff="hard">高手</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 連線對戰 -->
+    <section class="screen" id="screen-online">
+      <div class="panel-top">
+        <button class="back-btn" data-back="mode">← 返回</button>
+        <h2 class="screen-title">連線對戰</h2>
+        <div class="spacer"></div>
+      </div>
+      <div class="online-wrap">
+        <div class="online-card">
+          <h3>建立房間</h3>
+          <p>開啟房間後，把四位數代碼告訴朋友。</p>
+          <button class="btn btn-primary" id="hostBtn">建立房間</button>
+          <div class="room-code" id="roomCode" hidden>----</div>
+          <div class="online-status" id="onlineStatus">尚未連線</div>
+        </div>
+        <div class="online-card">
+          <h3>加入房間</h3>
+          <p>輸入對方畫面上的四位數代碼。</p>
+          <input class="code-input" id="codeInput" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off" aria-label="房間代碼">
+          <button class="btn" id="joinBtn">加入房間</button>
+          <div class="online-status" id="joinStatus"> </div>
+        </div>
+      </div>
+      <div class="online-foot" id="onlineFoot"></div>
+    </section>
+
+    <!-- 選角 -->
+    <section class="screen" id="screen-select">
+      <div class="panel-top">
+        <button class="back-btn" data-back="mode">← 返回</button>
+        <h2 class="screen-title" id="selectTitle">選擇角色</h2>
+        <div class="select-side" id="selectSide">P1</div>
+      </div>
+      <div class="select-layout">
+        <div class="char-grid" id="charGrid"></div>
+        <div class="char-info" id="charInfo">
+          <div class="ci-name" id="ciName">阿龍</div>
+          <div class="ci-title" id="ciTitle">九龍拳王</div>
+          <div class="ci-style" id="ciStyle">均衡型</div>
+          <div class="ci-rows">
+            <div class="ci-row"><span>等級</span><b id="ciLevel">LV1</b></div>
+            <div class="ci-row"><span>特殊技</span><b id="ciSpecial">氣功波</b></div>
+            <div class="ci-row"><span>必殺技</span><b id="ciSuper">龍魂烈波</b></div>
+          </div>
+          <p class="ci-tip" id="ciTip">中距離用氣功波逼對手跳。</p>
+        </div>
+      </div>
+      <div class="select-foot">
+        <div class="sel-hint" id="selHint">選擇你的拳手</div>
+        <button class="btn btn-primary" id="confirmChar" disabled>確定</button>
+      </div>
+    </section>
+
+    <!-- 場地 -->
+    <section class="screen" id="screen-stage">
+      <div class="panel-top">
+        <button class="back-btn" data-back="select">← 返回</button>
+        <h2 class="screen-title">選擇場地</h2>
+        <div class="spacer"></div>
+      </div>
+      <div class="stage-grid" id="stageGrid"></div>
+      <div class="select-foot">
+        <div class="sel-hint" id="stageHint">每個場地都有自己的夜色</div>
+        <button class="btn btn-primary" id="startFight" disabled>開打</button>
+      </div>
+    </section>
+
+    <!-- 結果 -->
+    <section class="screen" id="screen-result">
+      <div class="result-inner">
+        <div class="result-kicker" id="resKicker">MATCH</div>
+        <h2 class="result-title" id="resTitle">勝利</h2>
+        <div class="result-sub" id="resSub"></div>
+        <div class="result-stats" id="resStats"></div>
+        <div class="result-btns">
+          <button class="btn btn-primary" id="againBtn">再戰一場</button>
+          <button class="btn" id="toSelectBtn">重新選角</button>
+          <button class="btn btn-ghost" id="toHomeBtn">主選單</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 暫停 -->
+    <section class="screen dim" id="screen-pause">
+      <div class="pause-panel">
+        <h2>暫停</h2>
+        <button class="btn btn-primary" id="resumeBtn">繼續戰鬥</button>
+        <button class="btn" id="pauseHow">操作說明</button>
+        <button class="btn btn-ghost" id="quitBtn">離開對戰</button>
+      </div>
+    </section>
+
+    <!-- 操作說明 -->
+    <section class="screen dim" id="screen-how">
+      <div class="how-panel">
+        <h2>操作說明</h2>
+        <div class="how-cols">
+          <div class="how-col">
+            <h3>P1 · 鍵盤</h3>
+            <ul>
+              <li><b>A / D</b> 前後移動</li>
+              <li><b>W</b> 跳躍　<b>S</b> 蹲下</li>
+              <li><b>後退</b> 即防禦（按住）</li>
+              <li><b>J</b> 拳　<b>K</b> 腿</li>
+              <li><b>L</b> 特殊技　<b>I</b> 必殺技</li>
+              <li><b>U</b> 防護球</li>
+              <li><b>J+K</b> 同時按：投摔</li>
+            </ul>
+          </div>
+          <div class="how-col">
+            <h3>P2 · 鍵盤</h3>
+            <ul>
+              <li><b>← / →</b> 移動　<b>↑</b> 跳　<b>↓</b> 蹲</li>
+              <li><b>1</b> 拳　<b>2</b> 腿</li>
+              <li><b>3</b> 特殊技　<b>4</b> 必殺技</li>
+              <li><b>5</b> 防護球</li>
+              <li><b>1+2</b> 投摔</li>
+              <li><b>Esc / P</b> 暫停</li>
+            </ul>
+          </div>
+          <div class="how-col">
+            <h3>手機 / 平板</h3>
+            <ul>
+              <li><b>左邊圓圈</b>：推動搖桿移動，向上推＝跳</li>
+              <li><b>右下大鍵「打」</b>：周圍四個鍵是腿、技、盾、殺</li>
+              <li>把搖桿推向後方＝防禦</li>
+              <li>同時按打＋腿＝投摔</li>
+              <li>雙人時左右各有一組，畫面會自動分成兩邊</li>
+            </ul>
+          </div>
+        </div>
+        <div class="how-tips">
+          <div><b>連段</b>：拳 → 腿 → 特殊技，命中後可取消銜接。</div>
+          <div><b>完美格擋</b>：對手命中前一瞬才按後退，可把對手彈開並反擊。</div>
+          <div><b>必殺技</b>：每次打中對手累積 1 擊，「殺」鍵的圓環會慢慢補滿，補滿才能放。角色等級越高，需要的打擊數越多（LV1 要 8 擊，每高一級 +2）。被擋下、被防護球擋下的不算。</div>
+          <div><b>防護球</b>：按盾鍵撐開 5 秒，期間擋下所有攻擊（含投摔、砲彈、必殺技），結束後冷卻 5 秒。開著時可以移動、跳，但不能出招；再按一次可提前收起。</div>
+          <div><b>連線對戰</b>：一方開房間取得 4 位數字代碼，另一方輸入即可對打。</div>
+          <div><b>解鎖拳手</b>：一開始只有 LV1、LV2 兩名；生存模式通過 3 波解鎖 LV3–4，通過 5 波解鎖 LV5–6，通過 10 波解鎖 LV7–8。進度存在這部裝置的瀏覽器裡。</div>
+          <div><b>砲彈</b>：八名拳手的特殊技都會射出各自的氣勁，中距離可以對射。</div>
+          <div><b>技的冷卻</b>：特殊技用完要等 1.2–2 秒；按鈕上會倒數剩餘秒數，暗影退去才可再出。冷卻期間硬按不會出招。</div>
+        </div>
+        <button class="btn btn-primary" id="howClose">明白了</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 觸控：左搖桿、右環形按鈕 -->
+  <div class="touch" id="touch">
+    <div class="side-group p1-group">
+      <div class="stick" data-player="0" id="stick0">
+        <div class="stick-ring"></div>
+        <div class="stick-knob" id="knob0"></div>
+      </div>
+      <div class="hit-cluster">
+        <button class="abtn g" data-k="SHIELD" data-player="0">盾</button>
+        <button class="abtn u" data-k="SUPER" data-player="0">殺</button>
+        <button class="abtn s" data-k="SP" data-player="0">技</button>
+        <button class="abtn k" data-k="LK" data-player="0">腿</button>
+        <button class="abtn p" data-k="LP" data-player="0">打</button>
+      </div>
+    </div>
+
+    <div class="side-group p2-group" id="touchP2">
+      <div class="hit-cluster">
+        <button class="abtn g" data-k="SHIELD" data-player="1">盾</button>
+        <button class="abtn u" data-k="SUPER" data-player="1">殺</button>
+        <button class="abtn s" data-k="SP" data-player="1">技</button>
+        <button class="abtn k" data-k="LK" data-player="1">腿</button>
+        <button class="abtn p" data-k="LP" data-player="1">打</button>
+      </div>
+      <div class="stick" data-player="1" id="stick1">
+        <div class="stick-ring"></div>
+        <div class="stick-knob" id="knob1"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="audio.js"></script>
+<script src="draw.js"></script>
+<script src="fight.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="main.js"></script>
+<script data-pplx-inline-edit>
+(function () {
+  if (window === window.top) return;
+
+  const allowedParentOrigins = ["https://www.perplexity.ai","https://perplexity.ai","https://testing.perplexity.ai","https://staging.perplexity.ai","https://*.preview.i.perplexity.ai","http://perplexity.localhost","http://localhost:1420","http://127.0.0.1:1420","http://localhost:3000","http://127.0.0.1:3000","http://localhost:5173","http://127.0.0.1:5173"];
+  const MAX_FONT_BYTES = 500 * 1024;
+  const MAX_TOTAL_FONT_BYTES = 2 * 1024 * 1024;
+  const DEFAULT_LINE_HEIGHT = 16;
+  let scrollForwarding = false;
+  let scrollRaf = 0;
+  let trustedTopOrigin = null;
+
+  // Allow entries like "https://*.preview.i.perplexity.ai" — the wildcard
+  // matches a single DNS label (no dots), so "https://*.foo" cannot stretch
+  // across multiple labels.
+  function matchesAllowedOrigin(origin) {
+    if (!origin) return false;
+    for (const entry of allowedParentOrigins) {
+      if (!entry.includes("*")) {
+        if (entry === origin) return true;
+        continue;
+      }
+      const pattern = new RegExp(
+        "^" +
+          entry.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^.]+") +
+          "$",
+      );
+      if (pattern.test(origin)) return true;
+    }
+    return false;
+  }
+
+  // Trust decision: when the sender is same-origin-visible (event.origin is a
+  // real origin like https://www.perplexity.ai) we trust event.origin directly.
+  // When event.origin is "null" (opaque broker srcdoc), we fall back to the
+  // broker's stamped `parentOrigin` to identify the top window. The fallback
+  // is claim-only — we rely on the browser's native `targetOrigin` enforcement
+  // on the response path (see postToTrustedTop) to ensure replies can't be
+  // delivered to anyone but the actual top window of that claimed origin.
+  function getTrustedParentOrigin(event) {
+    const forwardedParentOrigin =
+      typeof event.data.parentOrigin === "string" ? event.data.parentOrigin : null;
+    const parentOrigin = event.origin === "null" ? forwardedParentOrigin : event.origin;
+    return matchesAllowedOrigin(parentOrigin) ? parentOrigin : null;
+  }
+
+  // All responses go to window.top with targetOrigin = the allowlisted origin.
+  // An attacker that iframes us inside their own null-origin broker can claim
+  // any parentOrigin they like, but the browser will drop the reply whenever
+  // the real top's origin doesn't match — so the screenshot never leaves.
+  function postToTrustedTop(message) {
+    if (!trustedTopOrigin) return;
+    try {
+      window.top.postMessage(message, trustedTopOrigin);
+    } catch (_error) {}
+  }
+
+  const PICK_CAPABILITIES = ["pick"];
+  const PICK_CHAIN_LENGTH = 4;
+  const PICK_MAX_TEXT_CHARS = 120;
+  const PICK_MAX_HTML_CHARS = 300;
+
+  function truncate(value, maxChars) {
+    return value.length > maxChars ? value.slice(0, maxChars - 1) + "…" : value;
+  }
+
+  function isPickableElement(element) {
+    return (
+      element instanceof Element &&
+      element !== document.documentElement &&
+      element !== document.body
+    );
+  }
+
+  function resolvePickTarget(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    const element = document.elementFromPoint(x, y);
+    return isPickableElement(element) ? element.closest("svg") || element : null;
+  }
+
+  function pickLabel(element) {
+    if (element.id) return element.localName + "#" + element.id;
+    return [element.localName].concat(Array.from(element.classList).slice(0, 2)).join(".");
+  }
+
+  // Only attributes that help find the element in source. data-* values and URL
+  // query strings or fragments can carry tokens.
+  const PICK_ATTRIBUTES = new Set([
+    "id",
+    "class",
+    "name",
+    "type",
+    "role",
+    "alt",
+    "aria-label",
+    "href",
+    "src",
+  ]);
+
+  function pickAttributeValue(attribute) {
+    return attribute.name === "href" || attribute.name === "src"
+      ? attribute.value.split(/[?#]/)[0]
+      : attribute.value;
+  }
+
+  function describePickElement(element) {
+    const chain = [];
+    for (
+      let current = element;
+      isPickableElement(current) && chain.length < PICK_CHAIN_LENGTH;
+      current = current.parentElement
+    ) {
+      chain.unshift(current);
+    }
+    const attributes = Array.from(element.attributes)
+      .filter((attribute) => PICK_ATTRIBUTES.has(attribute.name))
+      .map((attribute) => ` ${attribute.name}="${pickAttributeValue(attribute).replace(/"/g, "&quot;")}"`)
+      .join("");
+    const text = (element.innerText || element.textContent || "").replace(/\s+/g, " ").trim();
+    return {
+      chain: chain.map(pickLabel),
+      html: truncate(`<${element.localName}${attributes}>`, PICK_MAX_HTML_CHARS),
+      text: text ? truncate(text, PICK_MAX_TEXT_CHARS) : undefined,
+    };
+  }
+
+  // Hover asks once per frame, and innerText on a large section forces layout,
+  // so only the rect is re-read while the pointer stays on the same element.
+  // Clicks ask for fresh details since the page may have changed the element.
+  let lastPick = null;
+
+  function describePickTarget(element, fresh) {
+    if (fresh || lastPick?.element !== element) {
+      lastPick = { element, details: describePickElement(element) };
+    }
+    const rect = element.getBoundingClientRect();
+    return {
+      rect: { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
+      ...lastPick.details,
+    };
+  }
+
+  function inlineAll(original, clone) {
+    if (original.nodeType !== 1 || clone.nodeType !== 1) return;
+
+    try {
+      const computedStyle = getComputedStyle(original);
+      // cssText on a computed style is the serialized declaration in modern
+      // Chromium/Safari — a single read beats enumerating ~400 longhand
+      // properties. Firefox returns "" here, so we fall back on empty.
+      const serialized = computedStyle.cssText;
+      if (serialized) {
+        clone.style.cssText = serialized;
+      } else {
+        const parts = new Array(computedStyle.length);
+        for (let index = 0; index < computedStyle.length; index += 1) {
+          const property = computedStyle[index];
+          parts[index] = `${property}:${computedStyle.getPropertyValue(property)};`;
+        }
+        clone.style.cssText = parts.join("");
+      }
+    } catch (_error) {}
+
+    const originalChildren = original.children;
+    const clonedChildren = clone.children;
+    for (
+      let index = 0;
+      index < originalChildren.length && index < clonedChildren.length;
+      index += 1
+    ) {
+      inlineAll(originalChildren[index], clonedChildren[index]);
+    }
+  }
+
+  function extractFontUrl(srcValue) {
+    const matches = [
+      ...srcValue.matchAll(
+        /url\(["']?([^"')]+)["']?\)(?:\s*format\(["']?([^"')]+)["']?\))?/gi,
+      ),
+    ];
+    if (matches.length === 0) return null;
+    const woff2 = matches.find((m) => m[2] && m[2].toLowerCase().includes("woff2"));
+    if (woff2) return woff2[1];
+    const woff = matches.find((m) => m[2] && m[2].toLowerCase().includes("woff"));
+    if (woff) return woff[1];
+    return matches[0][1];
+  }
+
+  // Cache resolved font URL -> data URI across captures. Fonts on a page
+  // essentially never change, and a batch run emits multiple captures back to
+  // back — without this we'd refetch + re-base64 every time.
+  const fontDataUriCache = new Map();
+  const SRC_DECLARATION_RE = /src\s*:\s*[^;}]+/i;
+
+  async function fetchAsDataUri(url) {
+    if (fontDataUriCache.has(url)) return fontDataUriCache.get(url);
+    let dataUri = null;
+    try {
+      const response = await fetch(url, { mode: "cors", credentials: "omit" });
+      if (response.ok) {
+        const blob = await response.blob();
+        if (blob.size <= MAX_FONT_BYTES) {
+          dataUri = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () =>
+              resolve(typeof reader.result === "string" ? reader.result : null);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(blob);
+          });
+        }
+      }
+    } catch (_error) {
+      dataUri = null;
+    }
+    fontDataUriCache.set(url, dataUri);
+    return dataUri;
+  }
+
+  function collectFontFaceRuleTexts() {
+    const rules = [];
+    for (const sheet of document.styleSheets) {
+      let cssRules;
+      try {
+        cssRules = sheet.cssRules;
+      } catch (_error) {
+        continue;
+      }
+      if (!cssRules) continue;
+      for (const rule of cssRules) {
+        const cssText = rule.cssText || "";
+        if (cssText.startsWith("@font-face")) rules.push(cssText);
+      }
+    }
+    return rules;
+  }
+
+  async function buildInlinedFontCss() {
+    const ruleTexts = collectFontFaceRuleTexts();
+    if (ruleTexts.length === 0) return null;
+
+    const resolved = ruleTexts.map((cssText) => {
+      if (!SRC_DECLARATION_RE.test(cssText)) return null;
+      const srcMatch = cssText.match(/src\s*:\s*([^;}]+)[;}]/i);
+      if (!srcMatch) return null;
+      const url = extractFontUrl(srcMatch[1]);
+      if (!url) return null;
+      try {
+        return { cssText, url: new URL(url, document.baseURI).href };
+      } catch (_error) {
+        return null;
+      }
+    });
+
+    const dataUris = await Promise.all(
+      resolved.map((entry) => (entry ? fetchAsDataUri(entry.url) : Promise.resolve(null))),
+    );
+
+    const inlined = [];
+    let totalBytes = 0;
+    for (let index = 0; index < resolved.length; index += 1) {
+      const entry = resolved[index];
+      const dataUri = dataUris[index];
+      if (!entry || !dataUri) continue;
+      const approxBytes = dataUri.length * 0.75;
+      if (totalBytes + approxBytes > MAX_TOTAL_FONT_BYTES) break;
+      totalBytes += approxBytes;
+      inlined.push(entry.cssText.replace(SRC_DECLARATION_RE, `src: url("${dataUri}")`));
+    }
+    return inlined.length > 0 ? inlined.join("\n") : null;
+  }
+
+  function stripExternal(clone) {
+    const images = clone.querySelectorAll("img");
+    for (let index = 0; index < images.length; index += 1) {
+      const src = images[index].getAttribute("src");
+      if (src && !src.startsWith("data:")) images[index].removeAttribute("src");
+    }
+
+    const elements = clone.querySelectorAll("*");
+    for (let index = 0; index < elements.length; index += 1) {
+      const style = elements[index].style.cssText;
+      if (style && style.includes("url(")) {
+        elements[index].style.cssText = style.replace(
+          /url\(["']?(?!data:)[^)"']*["']?\)/gi,
+          "none",
+        );
+      }
+    }
+  }
+
+  function emitScroll() {
+    scrollRaf = 0;
+    if (!scrollForwarding) return;
+    postToTrustedTop({
+      type: "INLINE_EDIT_SCROLL",
+      scrollX: window.scrollX,
+      scrollY: window.scrollY,
+      capabilities: PICK_CAPABILITIES,
+    });
+  }
+
+  window.addEventListener(
+    "scroll",
+    function () {
+      if (!scrollForwarding || scrollRaf) return;
+      scrollRaf = requestAnimationFrame(emitScroll);
+    },
+    { passive: true, capture: true },
+  );
+
+  async function handleCaptureRequest(event) {
+    const requestId = event.data.requestId;
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+
+    function postResult(dataUrl) {
+      postToTrustedTop({
+        type: "INLINE_EDIT_SCREENSHOT_RESULT",
+        requestId,
+        dataUrl,
+        scrollX,
+        scrollY,
+      });
+    }
+
+    try {
+      // Wait for any pending web fonts to resolve so both inline metrics and
+      // the @font-face inlining below see the same loaded faces.
+      if (document.fonts && document.fonts.ready) {
+        try {
+          await document.fonts.ready;
+        } catch (_error) {}
+      }
+
+      const clone = document.documentElement.cloneNode(true);
+      inlineAll(document.documentElement, clone);
+
+      const removedNodes = clone.querySelectorAll("script,link[rel=\"stylesheet\"],style");
+      for (let index = 0; index < removedNodes.length; index += 1) {
+        removedNodes[index].remove();
+      }
+
+      stripExternal(clone);
+
+      // Re-embed web fonts as data-URI @font-face rules so the SVG rasterizer
+      // can resolve them — external font URLs aren't fetched during
+      // foreignObject rendering, which would otherwise force a fallback face
+      // and change text metrics.
+      const inlinedFontCss = await buildInlinedFontCss();
+      if (inlinedFontCss) {
+        const styleEl = document.createElement("style");
+        styleEl.textContent = inlinedFontCss;
+        const head = clone.querySelector("head");
+        if (head) head.appendChild(styleEl);
+        else clone.insertBefore(styleEl, clone.firstChild);
+      }
+
+      const html = new XMLSerializer().serializeToString(clone);
+      const svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
+        '<foreignObject width="100%" height="100%">' +
+        `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${width}px;height:${height}px;overflow:hidden">` +
+        `<div style="position:relative;left:-${scrollX}px;top:-${scrollY}px">` +
+        html +
+        "</div></div></foreignObject></svg>";
+      const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      const image = new Image();
+      image.onload = function () {
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext("2d").drawImage(image, 0, 0);
+        postResult(canvas.toDataURL("image/png"));
+      };
+      image.onerror = function () {
+        postResult(null);
+      };
+      image.src = svgUrl;
+    } catch (_error) {
+      postResult(null);
+    }
+  }
+
+  window.addEventListener("message", function (event) {
+    if (!event.data) return;
+    // Only accept messages from the direct parent frame. Blocks sibling /
+    // unrelated-window postMessage senders that could otherwise reach us.
+    if (event.source !== window.parent) return;
+
+    const trustedParentOrigin = getTrustedParentOrigin(event);
+    if (!trustedParentOrigin) return;
+    trustedTopOrigin = trustedParentOrigin;
+
+    if (event.data.type === "INLINE_EDIT_PICK") {
+      const element = resolvePickTarget(event.data.x, event.data.y);
+      postToTrustedTop({
+        type: "INLINE_EDIT_PICK_RESULT",
+        seq: event.data.seq,
+        target: element ? describePickTarget(element, event.data.fresh === true) : null,
+      });
+      return;
+    }
+
+    if (event.data.type === "INLINE_EDIT_SCROLL_START") {
+      scrollForwarding = true;
+      emitScroll();
+      return;
+    }
+
+    if (event.data.type === "INLINE_EDIT_SCROLL_STOP") {
+      scrollForwarding = false;
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
+      scrollRaf = 0;
+      return;
+    }
+
+    if (event.data.type === "INLINE_EDIT_SCROLL_BY") {
+      const { deltaX, deltaY, deltaMode } = event.data;
+      if (!scrollForwarding || !Number.isFinite(deltaX) || !Number.isFinite(deltaY)) return;
+      if (deltaMode !== 0 && deltaMode !== 1 && deltaMode !== 2) return;
+      const lineHeight =
+        parseFloat(getComputedStyle(document.documentElement).lineHeight) || DEFAULT_LINE_HEIGHT;
+      const scaleX = deltaMode === 1 ? lineHeight : deltaMode === 2 ? window.innerWidth : 1;
+      const scaleY = deltaMode === 1 ? lineHeight : deltaMode === 2 ? window.innerHeight : 1;
+      // The selection overlay receives the wheel event instead of this iframe.
+      // Instant scrolling preserves trackpad deltas even on smooth-scroll sites.
+      window.scrollBy({ left: deltaX * scaleX, top: deltaY * scaleY, behavior: "instant" });
+      emitScroll();
+      return;
+    }
+
+    if (event.data.type !== "INLINE_EDIT_CAPTURE_REQUEST") return;
+
+    handleCaptureRequest(event);
+  });
+})();
+
+
+</script></body>
+</html>
