@@ -11,11 +11,31 @@ NB.ROUND_TIME = 99;
 
 /* ---------- 必殺技（殺）：靠「打中對手的次數」累積 ----------
    所需打擊數 = 基礎值 + (角色等級 - 1) × 每級增加量
-   LV1 = 8 擊、LV2 = 10 擊 … LV8 = 22 擊。要調整難度只改這兩個數字。 */
-NB.SUPER_BASE_HITS = 8;
+   LV1 = 6 擊、LV2 = 8 擊 … LV12 = 28 擊。要調整難度只改這兩個數字。 */
+NB.SUPER_BASE_HITS = 6;
 NB.SUPER_HITS_PER_LEVEL = 2;
 NB.superNeed = function (def) {
   return NB.SUPER_BASE_HITS + ((def && def.level ? def.level : 1) - 1) * NB.SUPER_HITS_PER_LEVEL;
+};
+
+/* ---------- 倒地 ----------
+   false：被打飛、掃腿、投摔、必殺收尾都不會趴在地上，落地後很快就能動（只有 KO 會倒）。
+   true：回到原本的倒地起身流程。 */
+NB.KNOCKDOWN = false;
+
+/* ---------- 人機難度 ----------
+   AI 傷害倍率（只影響電腦對手）。1 = 跟玩家一樣。 */
+NB.AI_DAMAGE = 0.9;
+/* AI 強度係數：越大越會防禦、越主動。生存模式 = base + 波數 × perWave，最高 max。 */
+NB.AI_LEVEL = { easy: 0.6, normal: 0.95, hard: 1.2, survivalBase: 0.75, survivalPerWave: 0.07, survivalMax: 1.5 };
+
+/* ---------- 金幣 ----------
+   生存模式每打贏一波 +COIN_PER_WAVE；兌換角色的價格 = 等級 × COIN_PRICE_PER_LEVEL（LV1 免費）。
+   LV2 = 200、LV3 = 300 … LV12 = 1200。 */
+NB.COIN_PER_WAVE = 100;
+NB.COIN_PRICE_PER_LEVEL = 100;
+NB.coinPrice = function (def) {
+  return def.level <= 1 ? 0 : def.level * NB.COIN_PRICE_PER_LEVEL;
 };
 
 /* ---------- 防護球 ----------
@@ -162,7 +182,50 @@ NB.CHARS = [
     hair: 'topknot', accessory: 'beard',
     tips: '氣勁掌慢但判定大，適合封鎖對手前進。',
   },
+  {
+    id: 'hono', unlockWave: 15, level: 9, name: '焰', en: 'HONO', title: '烈火拳聖',
+    style: '壓制型 · 高速火球',
+    special: 'flame', specialName: '爆炎彈',
+    super: { type: 'beam', hits: 5, dmg: 60, name: '炎龍滅世' },
+    hp: 1020, speed: 186, jump: 480, scale: 1.0, weight: 1.0,
+    pal: { skin: '#e7a577', skinDark: '#b97a50', hair: '#ff6a2d', outfit: '#e8452c', outfit2: '#2a1a1a', accent: '#ffd34d', shoe: '#2a1a1a' },
+    hair: 'spiky', accessory: null,
+    tips: '爆炎彈速度快、傷害高，逼近後用連段收尾。',
+  },
+  {
+    id: 'shimo', unlockWave: 15, level: 10, name: '霜', en: 'SHIMO', title: '冰雪舞姬',
+    style: '控場型 · 冰晶牽制',
+    special: 'frost', specialName: '冰晶彈',
+    super: { type: 'beam', hits: 4, dmg: 70, name: '絕對零度' },
+    hp: 980, speed: 200, jump: 495, scale: 0.95, weight: 0.9,
+    pal: { skin: '#f4d9c4', skinDark: '#cba68c', hair: '#bfe6ff', outfit: '#4a8fd6', outfit2: '#e8f4ff', accent: '#9af0ff', shoe: '#e8f4ff' },
+    hair: 'long', accessory: null,
+    tips: '冰晶彈又大又重，適合封住對手的走位。',
+  },
+  {
+    id: 'raiga', unlockWave: 20, level: 11, name: '雷牙', en: 'RAIGA', title: '雷霆狂犬',
+    style: '突襲型 · 閃電連打',
+    special: 'thunder', specialName: '落雷衝',
+    super: { type: 'rush', hits: 9, dmg: 36, name: '千雷亂舞' },
+    hp: 1000, speed: 216, jump: 500, scale: 0.97, weight: 0.95,
+    pal: { skin: '#d9a37a', skinDark: '#a97a55', hair: '#f6e04a', outfit: '#6a3fc8', outfit2: '#1e1638', accent: '#f6e04a', shoe: '#1e1638' },
+    hair: 'spiky', accessory: 'studs',
+    tips: '落雷衝衝得最遠，衝完直接接連段。',
+  },
+  {
+    id: 'oni', unlockWave: 20, level: 12, name: '鬼丸', en: 'ONIMARU', title: '修羅霸王',
+    style: '力量型 · 破防擒抱',
+    special: 'crush', specialName: '修羅碎',
+    super: { type: 'slam', hits: 3, dmg: 130, name: '鬼神滅殺' },
+    hp: 1180, speed: 158, jump: 430, scale: 1.14, weight: 1.4,
+    pal: { skin: '#b9774f', skinDark: '#8c5233', hair: '#1a0f14', outfit: '#5b1f6e', outfit2: '#24122c', accent: '#ff4d4d', shoe: '#1a0f14' },
+    hair: 'topknot', accessory: 'beard',
+    tips: '修羅碎是霸體擒抱，傷害全場最高，但出手很慢。',
+  },
 ];
+
+// 依等級排序，選角畫面由低到高
+NB.CHARS.sort((a, b) => a.level - b.level);
 
 NB.chars = {};
 NB.CHARS.forEach((c) => (NB.chars[c.id] = c));
@@ -188,7 +251,7 @@ NB.SCALES = {
 };
 
 NB.DIFFICULTY = {
-  easy: { react: 16, block: 0.34, aggro: 0.42, combo: 0.25, label: '新手' },
-  normal: { react: 10, block: 0.55, aggro: 0.6, combo: 0.5, label: '普通' },
-  hard: { react: 6, block: 0.75, aggro: 0.78, combo: 0.8, label: '高手' },
+  easy: { react: 26, block: 0.16, aggro: 0.22, combo: 0.08, label: '新手' },
+  normal: { react: 12, block: 0.5, aggro: 0.55, combo: 0.4, label: '普通' },
+  hard: { react: 8, block: 0.72, aggro: 0.76, combo: 0.7, label: '高手' },
 };

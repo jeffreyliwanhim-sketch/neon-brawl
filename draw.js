@@ -164,9 +164,9 @@ NB.Draw = (function () {
           const sp = f.def.special;
           if (sp === 'uppercut') po = lerpPose(po, p({ fhx: 30, fhy: -108, bhx: 18, bhy: -96, hipY: -62, lean: -14 }), 0.55);
           if (sp === 'spin') po = lerpPose(po, p({ ffx: 60, ffy: -56, bfx: -10, bfy: -10, lean: -14 }), 0.5);
-          if (sp === 'grab') po = lerpPose(po, p({ fhx: 56, fhy: -74, bhx: 46, bhy: -70, lean: 12 }), 0.6);
+          if (sp === 'grab' || sp === 'crush') po = lerpPose(po, p({ fhx: 56, fhy: -74, bhx: 46, bhy: -70, lean: 12 }), 0.6);
           if (sp === 'teleport') po = lerpPose(po, p({ fhx: 54, fhy: -86, bhx: 30, bhy: -60, lean: 18, hipY: -46 }), 0.65);
-          if (sp === 'dash') po = lerpPose(po, p({ fhx: 66, fhy: -80, lean: 20, ffx: 34, bfx: -18 }), 0.55);
+          if (sp === 'dash' || sp === 'thunder') po = lerpPose(po, p({ fhx: 66, fhy: -80, lean: 20, ffx: 34, bfx: -18 }), 0.55);
         }
         return po;
       }
@@ -276,6 +276,15 @@ NB.Draw = (function () {
     if (hair === 'ponytail' || hair === 'bun' || hair === 'topknot') {
       px(ctx, x - dir * (w / 2 + 4), y - 2, 6, 16, o);
       px(ctx, x - dir * (w / 2 + 3), y - 2, 4, 15, hairC);
+    }
+    if (hair === 'spiky') {
+      px(ctx, x - 9, top - 9, 6, 9, o); px(ctx, x - 8, top - 8, 4, 7, hairC);
+      px(ctx, x - 3, top - 13, 7, 13, o); px(ctx, x - 2, top - 12, 5, 11, hairC);
+      px(ctx, x + 4, top - 9, 6, 9, o); px(ctx, x + 5, top - 8, 4, 7, hairC);
+    }
+    if (hair === 'long') {
+      px(ctx, x - dir * (w / 2 + 5), y - 8, 9, 34, o);
+      px(ctx, x - dir * (w / 2 + 4), y - 7, 7, 32, hairC);
     }
     if (hair === 'mohawk') {
       px(ctx, x - 4, top - 10, 9, 11, o);

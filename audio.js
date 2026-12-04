@@ -111,6 +111,7 @@ NB.Audio = (function () {
     land() { noise(0.1, 0.18, 300, 'lowpass', 90); },
     ui() { tone(740, 0.05, 'square', 0.12, 980); },
     confirm() { tone(660, 0.07, 'square', 0.14); setTimeout(() => tone(990, 0.1, 'square', 0.14), 70); },
+    coin() { tone(988, 0.07, 'square', 0.14); setTimeout(() => tone(1319, 0.2, 'square', 0.16), 70); },
     shield() { tone(420, 0.28, 'sine', 0.2, 1100); tone(840, 0.3, 'triangle', 0.1, 1700); },
     shieldoff() { tone(900, 0.16, 'sine', 0.12, 300); },
     shieldhit() { tone(1500, 0.07, 'square', 0.13, 700); noise(0.07, 0.2, 3400, 'highpass', 1800); },

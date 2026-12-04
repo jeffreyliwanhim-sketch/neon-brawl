@@ -214,7 +214,7 @@
   };
 
   const Progress = {
-    data: { best: 0, unlocked: {} },
+    data: { best: 0, unlocked: {}, coins: 0 },
     load() {
       const raw = Save.read();
       if (!raw) return;
@@ -222,24 +222,38 @@
         const d = JSON.parse(raw);
         this.data.best = Math.max(0, d.best | 0);
         this.data.unlocked = d.unlocked || {};
+        this.data.coins = Math.max(0, d.coins | 0);
       } catch (e) { /* 壞資料就當作沒存過 */ }
     },
     save() { Save.write(JSON.stringify(this.data)); },
     has(id) {
       const def = NB.chars[id];
       if (!def) return false;
-      if (def.level <= 2) return true;
+      if (def.level <= 1) return true;   // 只有 LV1 免費，其餘靠金幣兌換或生存波數解鎖
       return !!this.data.unlocked[id];
     },
     unlockedCount() { return NB.CHARS.filter((c) => this.has(c.id)).length; },
+    price(id) { return NB.coinPrice(NB.chars[id]); },
+    addCoins(n) { this.data.coins += n; this.save(); updateProgressLine(); },
+    /* 用金幣兌換角色；回傳 true 代表成功 */
+    buy(id) {
+      const def = NB.chars[id];
+      if (!def || this.has(id)) return false;
+      const cost = NB.coinPrice(def);
+      if (this.data.coins < cost) return false;
+      this.data.coins -= cost;
+      this.data.unlocked[id] = true;
+      this.save();
+      return true;
+    },
     onWave(cleared) {
-      const before = this.unlockedCount();
+      const owned = new Set(NB.CHARS.filter((c) => this.has(c.id)).map((c) => c.id));
       this.data.best = Math.max(this.data.best, cleared);
       NB.CHARS.forEach((c) => {
         if (c.unlockWave && cleared >= c.unlockWave) this.data.unlocked[c.id] = true;
       });
       this.save();
-      const gained = NB.CHARS.filter((c) => this.has(c.id)).slice(before);
+      const gained = NB.CHARS.filter((c) => this.has(c.id) && !owned.has(c.id));
       if (gained.length) {
         buildCharGrid();
         const names = gained.map((c) => `${c.name} LV${c.level}`).join('、');
@@ -250,7 +264,7 @@
       }
       return gained;
     },
-    reset() { this.data = { best: 0, unlocked: {} }; this.save(); buildCharGrid(); updateProgressLine(); },
+    reset() { this.data = { best: 0, unlocked: {}, coins: 0 }; this.save(); buildCharGrid(); updateProgressLine(); },
   };
   NB.Progress = Progress;
   Progress.load();
@@ -270,7 +284,7 @@
   function updateProgressLine() {
     const el = $('progressLine');
     if (!el) return;
-    el.textContent = `生存最高 ${Progress.data.best} 波 · 已解鎖 ${Progress.unlockedCount()} / ${NB.CHARS.length} 名拳手`;
+    el.textContent = `生存最高 ${Progress.data.best} 波 · 已解鎖 ${Progress.unlockedCount()} / ${NB.CHARS.length} 名拳手 · 金幣 ${Progress.data.coins}`;
   }
 
   const screens = ['title', 'mode', 'select', 'stage', 'result', 'pause', 'how', 'online'];
@@ -663,7 +677,8 @@
       if (locked) {
         const lock = document.createElement('div');
         lock.className = 'cc-lock';
-        lock.innerHTML = `<i class="cc-lock-icon"></i><span>生存 ${def.unlockWave} 波解鎖</span>`;
+        const how = def.unlockWave ? `${NB.coinPrice(def)} 金幣<br>或 ${def.unlockWave} 波` : `${NB.coinPrice(def)} 金幣`;
+        lock.innerHTML = `<i class="cc-lock-icon"></i><span>${how}</span>`;
         card.appendChild(lock);
       }
       card.addEventListener('click', () => pickChar(def.id));
@@ -697,14 +712,8 @@
   /* ---------------- 選角 ---------------- */
   function pickChar(id) {
     const def = NB.chars[id];
-    if (!Progress.has(id)) {
-      NB.Audio.sfx('whiff');
-      toast(`${def.name} 尚未解鎖`, `在生存挑戰撐過 ${def.unlockWave} 波`);
-      $('selHint').textContent = `${def.name} 需要生存模式通過 ${def.unlockWave} 波`;
-      return;
-    }
-    NB.Audio.sfx('ui');
-    App.sel[App.selStep] = id;
+    NB.Audio.sfx(Progress.has(id) ? 'ui' : 'whiff');
+    App.sel[App.selStep] = id;    // 未解鎖的也可以點開看，但「確定」會被鎖住
     renderCharSelection();
   }
 
@@ -722,8 +731,20 @@
     $('ciLevel').textContent = `LV${def.level}`;
     $('ciSpecial').textContent = def.specialName;
     $('ciSuper').textContent = `${def.super.name}（${NB.superNeed(def)} 擊）`;
-    $('ciTip').textContent = locked ? `在生存挑戰中通過 ${def.unlockWave} 位對手即可解鎖。` : def.tips;
+    const price = NB.coinPrice(def);
+    const coins = Progress.data.coins;
+    $('ciCoins').textContent = String(coins);
+    $('ciTip').textContent = locked
+      ? (def.unlockWave ? `用 ${price} 金幣兌換，或在生存挑戰通過 ${def.unlockWave} 波。` : `用 ${price} 金幣兌換。生存模式每打贏一波 +${NB.COIN_PER_WAVE} 金幣。`)
+      : def.tips;
     $('ciTip').classList.toggle('locked-tip', locked);
+    const buy = $('buyBtn');
+    buy.hidden = !locked;
+    if (locked) {
+      const enough = coins >= price;
+      buy.disabled = !enough;
+      buy.textContent = enough ? `用 ${price} 金幣兌換` : `${price} 金幣（還差 ${price - coins}）`;
+    }
     $('confirmChar').disabled = !chosen || locked;
     $('selectTitle').textContent = App.mode === 'versus' && App.selStep === 1 ? 'P2 選擇角色' : '選擇角色';
     $('selectSide').textContent = App.mode === 'versus' ? (App.selStep === 1 ? 'P2' : 'P1') : 'P1';
@@ -731,6 +752,21 @@
       ? (App.selStep === 1 ? '第二位玩家選角' : '先由 P1 選角')
       : '選擇你的拳手';
   }
+
+  $('buyBtn').addEventListener('click', () => {
+    const id = App.sel[App.selStep];
+    if (!id) return;
+    const def = NB.chars[id];
+    if (Progress.buy(id)) {
+      NB.Audio.sfx('confirm');
+      toast('兌換成功', `${def.name} LV${def.level} 加入你的拳手`);
+      buildCharGrid();
+      renderCharSelection();
+      updateProgressLine();
+    } else {
+      NB.Audio.sfx('whiff');
+    }
+  });
 
   function openSelect() {
     App.screen = 'select';
@@ -799,7 +835,7 @@
           const j = Math.floor(Math.random() * (i + 1));
           [pool[i], pool[j]] = [pool[j], pool[i]];
         }
-        App.arcadeList = pool;
+        App.arcadeList = pool.slice(0, 7);   // 街機固定 7 連戰
         App.arcadeIndex = 0;
       }
       p2def = App.arcadeList[App.arcadeIndex];
@@ -904,6 +940,8 @@
       title = '挑戰結束';
       sub = `撐過 ${f.result.wave} 波對手`;
       stats.push({ k: '得分', v: String(f.result.score) });
+      stats.push({ k: '本次金幣', v: `+${f.coinsEarned || 0}` });
+      stats.push({ k: '金幣總數', v: String(Progress.data.coins) });
       if (App.newUnlocks && App.newUnlocks.length) {
         stats.push({ k: '新解鎖', v: App.newUnlocks.map((id) => `${NB.chars[id].name} LV${NB.chars[id].level}`).join('、') });
       }
@@ -1170,6 +1208,14 @@
       hudCache.bannerSub = sub;
       $('bannerSub').textContent = sub;
       $('bannerSub').classList.toggle('show', !!sub);
+    }
+
+    const coinEl = $('coinTag');
+    const coinTxt = f.mode === 'survival' ? `COIN ${Progress.data.coins}  (+${f.coinsEarned || 0})` : '';
+    if (hudCache.coin !== coinTxt) {
+      hudCache.coin = coinTxt;
+      coinEl.textContent = coinTxt;
+      coinEl.hidden = !coinTxt;
     }
 
     if (f.mode === 'survival' && hudCache.wave !== f.survivalWave) {

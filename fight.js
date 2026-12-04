@@ -28,6 +28,18 @@ NB.SPECIALS = {
     box: { x: 6, y: -100, w: 64, h: 56 }, kb: 3.4,
     projectile: { vx: 330, w: 14, h: 14, dmg: 28, color: '#9b6bff', color2: '#ffffff', y: -64 },
   },
+  flame: { startup: 12, active: 4, recovery: 22, cooldown: 84, dmg: 78, kind: 'mid', projectile: { vx: 330, w: 26, h: 24, color: '#ff7a2d', color2: '#ffe08a', y: -74 } },
+  frost: { startup: 16, active: 5, recovery: 26, cooldown: 100, dmg: 92, kind: 'mid', projectile: { vx: 200, w: 36, h: 32, color: '#8fd8ff', color2: '#ffffff', y: -70 } },
+  thunder: {
+    startup: 8, active: 12, recovery: 18, cooldown: 82, dmg: 80, kind: 'mid', advance: 380,
+    box: { x: 10, y: -96, w: 70, h: 50 }, kb: 3.8,
+    projectile: { vx: 380, w: 16, h: 16, dmg: 28, color: '#c18cff', color2: '#fff7a8', y: -70 },
+  },
+  crush: {
+    startup: 14, active: 5, recovery: 30, cooldown: 116, dmg: 130, kind: 'grab',
+    box: { x: 6, y: -96, w: 58, h: 80 }, kb: 3.2, armor: true,
+    projectile: { vx: 150, w: 34, h: 28, dmg: 34, kind: 'low', color: '#ff4d4d', color2: '#ffd34d', y: -18 },
+  },
   grab: {
     startup: 14, active: 5, recovery: 30, cooldown: 120, dmg: 110, kind: 'grab',
     box: { x: 6, y: -96, w: 54, h: 76 }, kb: 3.0, armor: true,
@@ -139,6 +151,21 @@ NB.Fighter = class {
     this.startSuperFlag = false;
   }
 
+  /* 被打飛／被摔：預設（NB.KNOCKDOWN=false）只飛起來、落地後很快就能動，不會趴在地上 */
+  knock(vx, vy, stun) {
+    this.airborne = true;
+    this.vx = vx;
+    this.vy = vy;
+    this.stateT = 0;
+    if (NB.KNOCKDOWN) {
+      this.state = 'knockdown';
+      this.stun = stun;
+    } else {
+      this.state = 'hitstun';
+      this.stun = Math.ceil((2 * Math.abs(vy)) / NB.GRAVITY * 60) + 4;   // 剛好蓋過滯空時間
+    }
+  }
+
   /* 打中對手一次 → 必殺技累積 1 擊（被擋、被防護球擋下不算） */
   registerHit() {
     if (this.hitCount >= this.superNeed) return;
@@ -151,6 +178,7 @@ NB.Fighter = class {
 
   /* ---------- 防護球 ---------- */
   canShield() {
+    if (this.state === 'blockstun') return true;   // 被壓著防禦時可以直接撐開，擺脫壓制
     return ['idle', 'walk', 'crouch', 'block', 'jump'].includes(this.state) && this.stun <= 0;
   }
 
@@ -281,10 +309,14 @@ NB.Fighter = class {
         this.airborne = false;
         this.vy = 0;
         if (this.state === 'hitstun') {
-          this.state = 'knockdown';
-          this.stateT = 0;
           this.vx *= 0.3;
           NB.Draw.FX.dust(this.x, NB.GROUND, this.facing);
+          if (NB.KNOCKDOWN) {
+            this.state = 'knockdown';
+            this.stateT = 0;
+          } else {
+            this.stun = Math.min(this.stun, 6);   // 落地只留一點點硬直就能動
+          }
         } else if (this.state === 'attack') {
           this.state = 'idle';
           this.stateT = 0;
@@ -460,12 +492,7 @@ NB.Fighter = class {
             this.throwDone = true;
             const dmg = 120;
             opp.hp = Math.max(0, opp.hp - dmg);
-            opp.state = 'knockdown';
-            opp.airborne = true;
-            opp.vy = -320;
-            opp.vx = this.facing * 250;
-            opp.stateT = 0;
-            opp.stun = 40;
+            opp.knock(this.facing * 250, -320, 40);
             opp.hitFlash = 8;
             this.registerHit();
             NB.Draw.FX.spark(opp.x, opp.y - 60, '#ffe94d', 14, 3);
@@ -481,7 +508,7 @@ NB.Fighter = class {
       }
 
       case 'thrown':
-        if (!this.airborne) { this.state = 'knockdown'; this.stateT = 0; }
+        if (!this.airborne) { this.state = NB.KNOCKDOWN ? 'knockdown' : 'idle'; this.stateT = 0; }
         break;
 
       case 'super': {
@@ -523,7 +550,7 @@ NB.Fighter = class {
           NB.Audio.sfx('shieldhit');
         } else {
           const blocked = opp.guard;
-          const dmg = Math.round(sup.dmg * (blocked ? 0.32 : 1));
+          const dmg = Math.round(sup.dmg * (blocked ? 0.32 : 1) * (this.isAI ? NB.AI_DAMAGE : 1));
           opp.hp = Math.max(0, opp.hp - dmg);
           opp.hitFlash = 6;
           opp.hitstop = 4;
@@ -538,11 +565,7 @@ NB.Fighter = class {
           NB.Draw.FX.text(opp.x, opp.y - 100, String(dmg), '#ffe94d');
           NB.Audio.sfx('hitheavy');
           if (this.superHits === 0) {
-            opp.state = 'knockdown';
-            opp.airborne = true;
-            opp.vy = -380;
-            opp.vx = this.facing * 300;
-            opp.stateT = 0;
+            opp.knock(this.facing * 300, -380, 40);
             NB.Draw.FX.boom(opp.x, opp.y - 60);
           }
         }
@@ -651,6 +674,7 @@ NB.Fight = {
     this.projectiles = [];
     this.survivalWave = 1;
     this.score = 0;
+    this.coinsEarned = 0;
     NB.Draw.FX.clear();
 
     const p1def = opts.p1;
@@ -787,7 +811,11 @@ NB.Fight = {
       if (this.lastWinner === a) {
         this.survivalWave++;
         this.score += 1000 * this.survivalWave;
-        if (NB.Progress) NB.Progress.onWave(this.survivalWave - 1);
+        if (NB.Progress) {
+          NB.Progress.onWave(this.survivalWave - 1);
+          NB.Progress.addCoins(NB.COIN_PER_WAVE);
+        }
+        this.coinsEarned += NB.COIN_PER_WAVE;
         a.roundWins = 0;
         this.round = this.survivalWave;
         // 補血 + 換對手
@@ -796,12 +824,14 @@ NB.Fight = {
         const nextDef = NB.CHARS[Math.floor(Math.random() * NB.CHARS.length)];
         const keepMeter = a.meter;
         this.fighters[1] = new NB.Fighter(nextDef, 1, true, 440, -1);
-        this.fighters[1].meter = Math.min(60, 15 + this.survivalWave * 8);
+        this.fighters[1].meter = Math.min(40, this.survivalWave * 5);
         this.startRound(false);
         a.hp = Math.min(a.maxHp, oldHp + 320);
         a.meter = keepMeter;
         this.banner = `第 ${this.survivalWave} 波`;
         this.bannerSub = nextDef.name;
+        NB.Draw.FX.text(NB.W / 2, 110, `+${NB.COIN_PER_WAVE} COIN`, '#ffd34d', true);
+        NB.Audio.sfx('coin');
         // 隨機換場地
         this.stage = NB.STAGES[Math.floor(Math.random() * NB.STAGES.length)];
         NB.Audio.startMusic(this.stage.music);
@@ -875,21 +905,17 @@ NB.Fight = {
   },
 
   commandThrow(att, def, mv) {
-    def.hp = Math.max(0, def.hp - mv.dmg);
-    def.state = 'knockdown';
-    def.stateT = 0;
-    def.airborne = true;
-    def.vy = -330;
-    def.vx = att.facing * 280;
+    const dmg = Math.round(mv.dmg * (att.isAI ? NB.AI_DAMAGE : 1));
+    def.hp = Math.max(0, def.hp - dmg);
+    def.knock(att.facing * 280, -330, 40);
     def.hitFlash = 8;
-    def.stun = 40;
     att.registerHit();
     att.combo = 1;
     att.comboShow = 90;
     NB.Audio.sfx('hitheavy');
     NB.Draw.FX.shake = 10;
     NB.Draw.FX.spark(def.x, def.y - 60, '#ff8a3d', 18, 3.6);
-    NB.Draw.FX.text(def.x, def.y - 110, String(mv.dmg), '#ff8a3d');
+    NB.Draw.FX.text(def.x, def.y - 110, String(dmg), '#ff8a3d');
   },
 
   /* 防護球擋下攻擊：不扣血、不進硬直，攻擊方被輕輕彈開 */
@@ -950,7 +976,7 @@ NB.Fight = {
     att.combo = def.state === 'hitstun' || def.state === 'knockdown' ? att.combo + 1 : 1;
     att.comboShow = 100;
     const scale = Math.max(0.35, Math.pow(0.9, att.combo - 1));
-    const dmg = Math.max(1, Math.round(mv.dmg * scale));
+    const dmg = Math.max(1, Math.round(mv.dmg * scale * (att.isAI ? NB.AI_DAMAGE : 1)));
     def.hp = Math.max(0, def.hp - dmg);
     def.hurtCombo = att.combo;
 
@@ -970,12 +996,7 @@ NB.Fight = {
       def.stun = mv.hitstun + 16;
       def.stateT = 0;
     } else if (mv.knockdown) {
-      def.state = 'knockdown';
-      def.stateT = 0;
-      def.airborne = true;
-      def.vy = -230;
-      def.vx = dir * 190;
-      def.stun = 40;
+      def.knock(dir * 190, -230, 40);
     } else if (def.airborne) {
       def.state = 'hitstun';
       def.stateT = 0;
@@ -1001,6 +1022,7 @@ NB.Fight = {
     const fr = dt * 60;
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
+      if (!p) continue;   // 兩顆砲彈對撞時會一次移除兩個，下標可能已經超出範圍
       p.x += p.vx * dt;
       p.t += fr;
       p.life -= fr;
@@ -1037,14 +1059,15 @@ NB.Fight = {
     const dist = Math.abs(opp.x - f.x);
     const toward = opp.x > f.x ? 'right' : 'left';
     const away = opp.x > f.x ? 'left' : 'right';
-    const lvl = this.mode === 'survival' ? Math.min(3, 1 + this.survivalWave * 0.2) : (this.difficulty === 'hard' ? 1.25 : this.difficulty === 'easy' ? 0.75 : 1);
+    const L = NB.AI_LEVEL;
+    const lvl = this.mode === 'survival' ? Math.min(L.survivalMax, L.survivalBase + this.survivalWave * L.survivalPerWave) : (L[this.difficulty] || L.normal);
 
     f.ai.timer -= dt * 60;
     if (f.ai.timer <= 0) {
       f.ai.timer = (diff.react * 3) * (0.7 + Math.random() * 0.8);
       const r = Math.random();
       const danger = opp.state === 'attack' && opp.stateT < opp.move.startup + opp.move.active + 4;
-      if (danger && dist < 120 && f.shieldT <= 0 && f.shieldCd <= 0 && Math.random() < 0.2 * lvl) {
+      if (danger && dist < 120 && f.shieldT <= 0 && f.shieldCd <= 0 && Math.random() < 0.12 * lvl) {
         f.ai.mode = 'shield';
       } else if (danger && dist < 120 && Math.random() < diff.block * lvl) {
         f.ai.mode = 'block';

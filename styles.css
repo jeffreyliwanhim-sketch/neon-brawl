@@ -233,6 +233,22 @@ body::before {
 .meter-wrap.right .shield-tag { left: 0; }
 .shield-tag.on { color: #9af4ff; text-shadow: 0 0 6px #5ad0ff; }
 .shield-tag.cool { color: #4d6f80; }
+.coin-tag {
+  position: absolute;
+  top: 54px; left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--gold);
+  text-shadow: 0 0 6px rgba(255, 211, 77, 0.5);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.coin-tag[hidden] { display: none; }
+.ci-row b.gold { color: var(--gold); }
+.buy-btn { margin-top: 8px; width: 100%; }
+.buy-btn[hidden] { display: none; }
 
 .combo {
   position: absolute;
@@ -643,8 +659,8 @@ body::before {
 .char-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  gap: clamp(5px, 0.8vw, 10px);
+  grid-template-rows: repeat(3, 1fr);
+  gap: clamp(4px, 0.7vw, 8px);
   min-height: 0;
 }
 .char-card {
@@ -916,8 +932,15 @@ body.two-touch .p1-group { justify-content: space-between; gap: 6px; }
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px * var(--k)), #000 calc(100% - 6px * var(--k)));
           mask: radial-gradient(farthest-side, transparent calc(100% - 7px * var(--k)), #000 calc(100% - 6px * var(--k)));
 }
-.abtn.u:not(.ready) { color: #b08aa0; }
-.abtn.u.ready { border-color: #ffd34d; color: #fff; box-shadow: 0 0 16px rgba(255, 211, 77, 0.75); }
+/* 還不能放：按鈕本體虛化（淡色、字糊掉），外圍圓環維持清楚，讓人看得到進度 */
+.abtn.u:not(.ready) {
+  background-color: rgba(34, 20, 52, 0.45);
+  border-color: rgba(255, 77, 141, 0.28);
+  color: transparent;
+  text-shadow: 0 0 7px rgba(255, 192, 216, 0.75);
+  cursor: not-allowed;
+}
+.abtn.u.ready { border-color: #ffd34d; color: #fff; text-shadow: none; box-shadow: 0 0 16px rgba(255, 211, 77, 0.75); }
 .abtn.u.ready::before { background: conic-gradient(#ffd34d, #fff3b0, #ffd34d); }
 
 /* 盾：防護球 */

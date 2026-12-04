@@ -67,6 +67,7 @@
 
       <div class="banner" id="banner"></div>
       <div class="banner-sub" id="bannerSub"></div>
+      <div class="coin-tag" id="coinTag" hidden></div>
 
       <div class="hud-buttons">
         <button class="icon-btn" id="pauseBtn" aria-label="暫停">II</button>
@@ -122,8 +123,8 @@
         <button class="mode-card" data-mode="survival">
           <div class="mode-art survival"><span>∞</span></div>
           <div class="mode-name">生存挑戰</div>
-          <div class="mode-desc">一波接一波的對手<br>通過 3 / 5 / 10 波解鎖新拳手</div>
-          <div class="mode-tag">計分挑戰 · 解鎖</div>
+          <div class="mode-desc">一波接一波的對手<br>每過一波 +100 金幣，可兌換新拳手</div>
+          <div class="mode-tag">計分挑戰 · 金幣</div>
         </button>
       </div>
       <div class="diff-row">
@@ -179,8 +180,10 @@
             <div class="ci-row"><span>等級</span><b id="ciLevel">LV1</b></div>
             <div class="ci-row"><span>特殊技</span><b id="ciSpecial">氣功波</b></div>
             <div class="ci-row"><span>必殺技</span><b id="ciSuper">龍魂烈波</b></div>
+            <div class="ci-row"><span>我的金幣</span><b id="ciCoins" class="gold">0</b></div>
           </div>
           <p class="ci-tip" id="ciTip">中距離用氣功波逼對手跳。</p>
+          <button class="btn btn-primary buy-btn" id="buyBtn" hidden>兌換</button>
         </div>
       </div>
       <div class="select-foot">
@@ -270,10 +273,11 @@
         <div class="how-tips">
           <div><b>連段</b>：拳 → 腿 → 特殊技，命中後可取消銜接。</div>
           <div><b>完美格擋</b>：對手命中前一瞬才按後退，可把對手彈開並反擊。</div>
-          <div><b>必殺技</b>：每次打中對手累積 1 擊，「殺」鍵的圓環會慢慢補滿，補滿才能放。角色等級越高，需要的打擊數越多（LV1 要 8 擊，每高一級 +2）。被擋下、被防護球擋下的不算。</div>
+          <div><b>必殺技</b>：每次打中對手累積 1 擊，「殺」鍵外圍的圓環會慢慢補滿；補滿前按鈕是虛化的，補滿才亮起、才能放。角色等級越高，需要的打擊數越多（LV1 要 6 擊，每高一級 +2）。被擋下、被防護球擋下的不算。</div>
           <div><b>防護球</b>：按盾鍵撐開 5 秒，期間擋下所有攻擊（含投摔、砲彈、必殺技），結束後冷卻 5 秒。開著時可以移動、跳，但不能出招；再按一次可提前收起。</div>
           <div><b>連線對戰</b>：一方開房間取得 4 位數字代碼，另一方輸入即可對打。</div>
-          <div><b>解鎖拳手</b>：一開始只有 LV1、LV2 兩名；生存模式通過 3 波解鎖 LV3–4，通過 5 波解鎖 LV5–6，通過 10 波解鎖 LV7–8。進度存在這部裝置的瀏覽器裡。</div>
+          <div><b>金幣與解鎖</b>：一開始只有 LV1 阿龍。生存模式每打贏一波 +100 金幣，在選角畫面點灰色角色即可兌換，價格 = 等級 × 100（LV2 要 200、LV3 要 300……）。也可以靠生存波數免費解鎖：3 波 LV3–4、5 波 LV5–6、10 波 LV7–8、15 波 LV9–10、20 波 LV11–12。進度存在這部裝置的瀏覽器裡。</div>
+          <div><b>不倒地</b>：被打飛、掃腿、投摔後只會飛起來，落地就能動，不會趴在地上等起身（只有 KO 會倒）。</div>
           <div><b>砲彈</b>：八名拳手的特殊技都會射出各自的氣勁，中距離可以對射。</div>
           <div><b>技的冷卻</b>：特殊技用完要等 1.2–2 秒；按鈕上會倒數剩餘秒數，暗影退去才可再出。冷卻期間硬按不會出招。</div>
         </div>
@@ -314,12 +318,12 @@
   </div>
 </div>
 
-<script src="config.js"></script>
-<script src="audio.js"></script>
-<script src="draw.js"></script>
-<script src="fight.js"></script>
+<script src="js/config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/fight.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="main.js"></script>
+<script src="js/main.js"></script>
 <script data-pplx-inline-edit>
 (function () {
   if (window === window.top) return;
